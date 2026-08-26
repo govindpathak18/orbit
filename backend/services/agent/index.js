@@ -9,28 +9,23 @@ dotenv.config();
 const app = express();
 const allowedOrigins = [
   process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "http://localhost:3000",
-  "http://127.0.0.1:5173",
-  "http://127.0.0.1:3000",
 ].filter(Boolean);
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    return callback(new Error("Not allowed by CORS"));
-  },
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 const port = process.env.PORT || 8003;
 
 app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok" });
+  res.status(200).json({ 
+    status: "ok",
+    message: "Agent service is running"
+  });
 });
 
 app.use("/api/agent", router);
@@ -38,14 +33,17 @@ app.use("/api/agent", router);
 // global error
 app.use((err, req, res, next) => {
   console.error(err);
-  if (err.status) {
+
+  // errors bubbling up from internal axios calls (e.g. chat service)
+  // carry the real status/body under `response`, not top-level.
+  if (err.response) {
     return res
-      .status(err.status)
-      .json(err.data);
+      .status(err.response.status || 500)
+      .json(err.response.data ?? { success: false, message: err.message });
   }
 
   return res
-    .status(500)
+    .status(err.status || 500)
     .json({
       success: false,
       message: err.message || "Internal Server Error"

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Send, Paperclip, Square, Zap, MessageSquare, Code2, Presentation, Image as ImageIcon, Globe, FileText, X } from "lucide-react";
+import { Send, Paperclip, Square, Zap, MessageSquare, Code2, Presentation, Image as ImageIcon, Globe, FileText, FileSearch, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { addMessage, setArtifacts, setIsLoading } from "../redux/messageSlice";
 import { sendPrompt } from "../features/agent.api";
@@ -49,6 +49,8 @@ export default function ChatInput({
 
     pdf: "Generate a PDF about...",
 
+    pdf_rag: "Ask a question about your uploaded PDF...",
+
     ppt: "Create a presentation about...",
 
     image: "Describe the image...",
@@ -82,6 +84,12 @@ export default function ChatInput({
       id: "pdf",
       icon: FileText,
       label: "PDF"
+    },
+
+    {
+      id: "pdf_rag",
+      icon: FileSearch,
+      label: "PDF Q&A"
     },
 
     {
@@ -189,7 +197,18 @@ export default function ChatInput({
         dispatch(setConvTitle({ conversationId: conversation._id, title: prompt.slice(0, 40) }));
       }
 
-      dispatch(addMessage({ role: "user", content: prompt }));
+      dispatch(addMessage({
+        role: "user",
+        content: prompt,
+        file: selectedFile
+          ? {
+            name: selectedFile.name,
+            type: selectedFile.type,
+            // local-only preview url; not persisted, just for this session's chat view
+            previewUrl: URL.createObjectURL(selectedFile)
+          }
+          : null
+      }));
       setValue("");
 
       // create a new FormData object to send the prompt and selected file to the backend

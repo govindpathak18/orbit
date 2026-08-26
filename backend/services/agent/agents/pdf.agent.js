@@ -2,7 +2,7 @@
 
 import PDFDocument from "pdfkit";
 import { getModel } from "../utils/model.js";
-import { uploadToS3 } from "../utils/uploadToS3.js";
+import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 import { getDownloadUrl } from "../utils/getDownloadUrl.js";
 import { checkAgentLimit } from "../config/agentRateLimit.js";
 import { deductCredits } from "../utils/deductCredits.js";
@@ -45,8 +45,8 @@ export const pdfAgent = async (state) => {
 
     const pdfBuffer = Buffer.concat(chunks);
 
-    const uploadResult = await uploadToS3(pdfBuffer, fileName, "application/pdf");
-    const downloadUrl = await getDownloadUrl(uploadResult.public_id || uploadResult);
+    const uploadResult = await uploadToCloudinary(pdfBuffer, fileName, "application/pdf");
+    const downloadUrl = await getDownloadUrl(uploadResult);
 
     return {
       ...state,

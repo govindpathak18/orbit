@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Plus, MessageSquare, LogOut, User, PenSquare, Menu, X, CoinsIcon, Trash2 } from "lucide-react";
+import { Plus, MessageSquare, LogOut, User, PenSquare, Menu, X, CoinsIcon, Trash2, Download } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import api from "../utils/axios";
 import { clearSessionId } from "../utils/session";
 import { setUserData } from "../redux/user.slice.js";
 import { deleteConversation, getConversations } from "../features/conversation.api";
+import { exportConversationPdf } from "../features/agent.api";
 import { removeConversation, setConversations, setSelectedConversation } from "../redux/conversationSlice.js";
 import { getMessages } from "../features/message.api";
 import { setArtifacts, setMessages } from "../redux/messageSlice.js";
@@ -80,6 +81,23 @@ export default function Sidebar() {
       setMobileOpen(false);
     } catch (error) {
       console.log(error);
+    }
+  };
+
+  const [exportingId, setExportingId] = useState(null);
+
+  const handleExportConversation = async (event, conversation) => {
+    event.stopPropagation();
+
+    setExportingId(conversation._id);
+    try {
+      const { downloadUrl } = await exportConversationPdf(conversation._id, conversation.title);
+      window.open(downloadUrl, "_blank");
+    } catch (error) {
+      console.log(error);
+      alert(error.response?.data?.message || "Failed to export conversation.");
+    } finally {
+      setExportingId(null);
     }
   };
 
@@ -227,6 +245,16 @@ export default function Sidebar() {
               <p className={`text-[13px] font-medium truncate flex-1 ${isActive ? "text-slate-100" : "text-slate-300"}`}>
                 {chat.title}
               </p>
+              {isHov && (
+                <button
+                  onClick={(event) => handleExportConversation(event, chat)}
+                  disabled={exportingId === chat._id}
+                  className="flex items-center justify-center w-7 h-7 rounded-lg border-none bg-transparent text-slate-500 hover:bg-white/[0.08] hover:text-slate-200 transition-all duration-150 disabled:opacity-40"
+                  title="Export as PDF"
+                >
+                  <Download size={14} />
+                </button>
+              )}
               {isHov && (
                 <button
                   onClick={(event) => handleDeleteConversation(event, chat)}

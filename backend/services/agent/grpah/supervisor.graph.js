@@ -9,6 +9,7 @@ import { pptAgent } from "../agents/ppt.agent.js";
 import { imageAgent } from "../agents/imageGen.agent.js";
 import { visionAgent } from "../agents/vision.agent.js";
 import { pdfRagAgent } from "../agents/pdfRag.agent.js";
+import { datetimeAgent } from "../agents/datetime.agent.js";
 
 // creating a supervisor graph 
 // that manages the flow of different agents based on user input and state
@@ -66,6 +67,10 @@ workflow.addNode(
   "pdf_rag", // for pdf retrieval-augmented generation tasks
   pdfRagAgent
 );
+workflow.addNode(
+  "datetime", // instant current date/time answers, no LLM/tool call
+  datetimeAgent
+);
 workflow.addEdge(
   "__start__", // start of the graph
   "router" // each query first passes to the router
@@ -100,14 +105,17 @@ workflow.addConditionalEdges(
       case "pdf_rag":
         return "pdf_rag";
 
+      case "datetime":
+        return "datetime";
+
       default:
         return "chat";
 
     }
-    
+
   },
   // after the router node, we route to the appropriate agent node
-  { 
+  {
     chat: "chat",
     search: "search",
     coding: "coding",
@@ -115,7 +123,8 @@ workflow.addConditionalEdges(
     ppt: "ppt",
     image: "image",
     vision: "vision",
-    pdf_rag: "pdf_rag"
+    pdf_rag: "pdf_rag",
+    datetime: "datetime"
 
   }
 
@@ -154,6 +163,10 @@ workflow.addEdge(
 );
 workflow.addEdge(
   "pdf_rag",
+  "__end__"
+);
+workflow.addEdge(
+  "datetime",
   "__end__"
 );
 

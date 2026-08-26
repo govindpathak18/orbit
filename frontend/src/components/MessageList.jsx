@@ -157,7 +157,7 @@ export default function MessageList() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
             >
-              <MessageBubble role={msg.role} content={msg.content} images={msg?.images || []} />
+              <MessageBubble role={msg.role} content={msg.content} images={msg?.images || []} file={msg?.file} />
             </motion.div>
           ))}
 

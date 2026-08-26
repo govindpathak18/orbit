@@ -4,7 +4,7 @@
 
 import axios from "axios";
 import { getModel } from "../utils/model.js";
-import { uploadToS3 } from "../utils/uploadToS3.js";
+import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 import { getDownloadUrl } from "../utils/getDownloadUrl.js";
 import { checkAgentLimit } from "../config/agentRateLimit.js";
 import { deductCredits } from "../utils/deductCredits.js";
@@ -70,10 +70,10 @@ ${state.prompt}
     const fileName = `image-${Date.now()}.png`;
 
     // upload the image to Cloudinary
-    const uploadResult = await uploadToS3(imageBuffer, fileName, "image/png");
+    const uploadResult = await uploadToCloudinary(imageBuffer, fileName, "image/png");
 
     // get the image url (Cloudinary secure_url or built URL)
-    const downloadUrl = await getDownloadUrl(uploadResult.public_id || uploadResult);
+    const downloadUrl = await getDownloadUrl(uploadResult);
 
     return {
       ...state,

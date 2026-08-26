@@ -1,5 +1,6 @@
 import { initializeApp, cert } from "firebase-admin";
 import fs from "fs";
+import { fileURLToPath } from "url";
 
 const loadServiceAccount = () => {
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
@@ -10,7 +11,7 @@ const loadServiceAccount = () => {
     }
   }
 
-  const path = new URL("../serviceAccountKey.json", import.meta.url).pathname;
+  const path = fileURLToPath(new URL("../serviceAccountKey.json", import.meta.url));
   if (fs.existsSync(path)) {
     return JSON.parse(fs.readFileSync(path, "utf-8"));
   }

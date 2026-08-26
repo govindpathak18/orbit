@@ -16,14 +16,6 @@ const app = express();
 
 const port = process.env.PORT || 8000;
 
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "http://localhost:3000",
-  "http://127.0.0.1:5173",
-  "http://127.0.0.1:3000",
-].filter(Boolean);
-
 const serviceUrls = {
   auth: process.env.AUTH_SERVICE_URL || process.env.AUTH_SERVICE,
   chat: process.env.CHAT_SERVICE_URL || process.env.CHAT_SERVICE,
@@ -38,13 +30,7 @@ app.set("trust proxy", 1);
 // --------------------
 app.use(
   cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      return callback(new Error("Not allowed by CORS"));
-    },
+    origin: process.env.FRONTEND_URL,
     credentials: true,
   })
 );
@@ -128,6 +114,7 @@ app.get("/", (req, res) => {
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "ok",
+    message: "Gateway is running smoothly",
   });
 });
 

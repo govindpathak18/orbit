@@ -4,9 +4,9 @@ import remarkGfm from "remark-gfm";
 import { FiExternalLink, FiX } from "react-icons/fi";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, FileText } from "lucide-react";
 
-function MessageBubble({ role, content, images }) {
+function MessageBubble({ role, content, images, file }) {
 
   const isUser = role === "user";
   const [lightboxSrc, setLightboxSrc] = useState(null);
@@ -36,6 +36,20 @@ function MessageBubble({ role, content, images }) {
             : " text-slate-200 rounded-tl-sm"
           }`}
       >
+        {file && (
+          <div className="inline-flex items-center gap-2 rounded-xl bg-black/15 px-3 py-2 mb-2">
+            {file.type === "application/pdf" ? (
+              <FileText size={16} className="shrink-0" />
+            ) : (
+              <img
+                src={file.previewUrl}
+                className="h-8 w-8 rounded-lg object-cover shrink-0"
+              />
+            )}
+            <p className="text-xs truncate max-w-[200px]">{file.name}</p>
+          </div>
+        )}
+
         {images.length > 0 && (
           <div className="flex flex-wrap gap-3 mt-4">
             {images.map((img, i) => (

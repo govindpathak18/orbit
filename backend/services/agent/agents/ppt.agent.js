@@ -4,7 +4,7 @@ import pptxgen from "pptxgenjs";
 import fs from "fs";
 import path from "path";
 import { getModel } from "../utils/model.js";
-import { uploadToS3 } from "../utils/uploadToS3.js";
+import { uploadToCloudinary } from "../utils/uploadToCloudinary.js";
 import { getDownloadUrl } from "../utils/getDownloadUrl.js";
 import { deductCredits } from "../utils/deductCredits.js";
 import { checkAgentLimit } from "../config/agentRateLimit.js";
@@ -368,8 +368,8 @@ Title: Conclusion
 
     const buffer = await ppt.write({ outputType: "nodebuffer" });
 
-    const uploadResult = await uploadToS3(buffer, fileName, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
-    const downloadUrl = await getDownloadUrl(uploadResult.public_id || uploadResult);
+    const uploadResult = await uploadToCloudinary(buffer, fileName, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+    const downloadUrl = await getDownloadUrl(uploadResult);
 
     return {
       ...state,

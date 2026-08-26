@@ -1,50 +1,117 @@
 // for creating a RAG (Retrieval-Augmented Generation) agent
-//  that can process PDF files and 
+//  that can process PDF files and
 // answer questions based on the content of the uploaded PDF.
+//
+// supports multi-turn follow-up questions about the same PDF within a
+// conversation: the first upload embeds the PDF into a Qdrant collection
+// keyed by conversationId and remembers it in Redis, so later turns don't
+// need the file re-attached -- they just reconnect to the same collection.
 
 import fs from "fs";
 import { PDFParse } from "pdf-parse";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { createVectorStore } from "../utils/vectorStore.js";
+import {
+  createVectorStore,
+  getExistingVectorStore,
+  collectionExists,
+  deleteCollectionIfExists
+} from "../utils/vectorStore.js";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { getModel } from "../utils/model.js";
-import { QdrantVectorStore } from "@langchain/qdrant";
+import redis from "../../../shared/redis/redis.js";
+
+// how long a conversation's active-PDF pointer survives without being reused
+const POINTER_TTL_SECONDS = 60 * 60 * 24; // 24h
+
+const NO_PDF_MESSAGE = "Please attach a PDF file to ask questions about it.";
 
 export const pdfRagAgent = async (state) => {
+  const collectionName = `pdf-${state.conversationId}`;
+  const pointerKey = `pdf-context:${state.conversationId}`;
+
+  // the "PDF Q&A" tab can be selected with an image attached by mistake --
+  // the router trusts the explicit tab choice before ever checking file type
+  if (state.file && state.file.mimetype !== "application/pdf") {
+    return {
+      ...state,
+      response: "Please attach a PDF file (not an image) to ask questions about it.",
+    };
+  }
+
   try {
-    // get the buffer of the file/pdf uploaded by the user
-    const buffer = fs.readFileSync(state.file.path);
+    let vectorStore;
 
-    // parse the PDF file to extract text content
-    const pdf = new PDFParse({ data: buffer });
+    if (state.file) {
+      // new upload -- replace whatever was there before so re-uploading a
+      // different PDF doesn't mix its chunks in with the old one's
+      // (fromDocuments only creates a collection if missing, it never
+      // overwrites one that already exists)
+      await deleteCollectionIfExists(collectionName);
 
-    // extract the text content from the PDF
-    const result = await pdf.getText();
-    const text = result.text;
+      // get the buffer of the file/pdf uploaded by the user
+      const buffer = fs.readFileSync(state.file.path);
 
-    // ** create chunks of text from the extracted text using RecursiveCharacterTextSplitter from langchain
-    const splitter = new RecursiveCharacterTextSplitter({
-      chunkSize: 1000,
-      chunkOverlap: 200 // to avoid losing context between chunks
-    });
+      // parse the PDF file to extract text content
+      const pdf = new PDFParse({ data: buffer });
+      const result = await pdf.getText();
+      const text = result.text;
 
-    // create documents of the chunks 
-    const docs = await splitter.createDocuments([text]);
-    const collectionName = `pdf-${Date.now()}`;
+      // ** create chunks of text from the extracted text using RecursiveCharacterTextSplitter from langchain
+      const splitter = new RecursiveCharacterTextSplitter({
+        chunkSize: 1000,
+        chunkOverlap: 200 // to avoid losing context between chunks
+      });
 
-    // ** store the documents in a vector store (Qdrant) for similarity search
-    const vectorStore = await createVectorStore(collectionName, docs);
+      // create documents of the chunks
+      const docs = await splitter.createDocuments([text]);
 
+      // ** store the documents in a vector store (Qdrant) for similarity search
+      vectorStore = await createVectorStore(collectionName, docs);
 
+      // only remember this PDF once it's actually been embedded successfully
+      await redis.set(
+        pointerKey,
+        JSON.stringify({ collectionName, fileName: state.file.originalname }),
+        "EX",
+        POINTER_TTL_SECONDS
+      );
+    } else {
+      // no file this turn -- try to resume a previously uploaded PDF for this conversation
+      const pointerRaw = await redis.get(pointerKey);
 
+      if (!pointerRaw) {
+        return {
+          ...state,
+          response: NO_PDF_MESSAGE,
+        };
+      }
+
+      const pointer = JSON.parse(pointerRaw);
+
+      // fromExistingCollection silently creates an empty collection instead
+      // of throwing when one is gone (e.g. Qdrant free-tier auto-expiry),
+      // so check first rather than let it answer from zero context
+      const exists = await collectionExists(pointer.collectionName);
+
+      if (!exists) {
+        await redis.del(pointerKey);
+        return {
+          ...state,
+          response: NO_PDF_MESSAGE,
+        };
+      }
+
+      vectorStore = await getExistingVectorStore(pointer.collectionName);
+
+      // keep this conversation's PDF context warm while it's actively being used
+      await redis.expire(pointerKey, POINTER_TTL_SECONDS);
+    }
 
     // perform similarity search on the vector store to find relevant documents based on the user's prompt
     const relevantDocs = await vectorStore.similaritySearch(
       state.prompt,
       5 // retrieve top 5 relevant documents
     );
-
-    // console.log(relevantDocs);
 
     // create a context string from the relevant documents to provide to the LLM
     const context = relevantDocs
@@ -87,27 +154,25 @@ ${state.prompt}
     // invoke the llm with the context and the user's prompt to generate a response
     const response = await llm.invoke(messages);
 
-
     return {
       ...state,
-      docs,
       response: response.content
     };
 
-  }
-  finally { // cleanup: delete the uploaded PDF file and the vector store collection after processing
-
-    try {
-      fs.unlinkSync(
-        state.file.path
-      );
-      await QdrantVectorStore.deleteCollection(
-        collectionName
-      );
+  } catch (error) {
+    console.error("PDF RAG error:", error.message || error);
+    return {
+      ...state,
+      response: "Something went wrong while processing your PDF. Please try again.",
+    };
+  } finally {
+    // clean up the temp uploaded file -- nothing to clean up on the reuse path
+    if (state.file) {
+      try {
+        fs.unlinkSync(state.file.path);
+      } catch (err) {
+        console.error("PDF RAG temp file cleanup error:", err.message || err);
+      }
     }
-    catch (err) {
-      console.error("PDF RAG cleanup error:", err.message || err);
-    }
-
   }
 };

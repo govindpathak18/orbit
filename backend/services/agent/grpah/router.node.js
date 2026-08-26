@@ -1,5 +1,9 @@
 import { getModel } from "../utils/model.js";
 
+// matches things like "current time", "what's today's date",
+// "what time is it", "date and time", etc.
+const DATETIME_QUERY = /\b(current (date|time)|today'?s date|date today|time (right )?now|what (day|date|time) is it|what'?s (the )?(current )?(date|time)|what is (the )?(current )?(date|time)|date and time)\b/i;
+
 // router node/agent
 // Decides which agent to call based on the prompt and file type
 
@@ -34,6 +38,15 @@ if(state.file){
             agent:"pdf_rag"
         };
     }
+}
+
+// "what's the current time/date" etc. -> answer instantly with JS's
+// Date instead of burning a search-tool call (or even an LLM call) on it
+if(DATETIME_QUERY.test(state.prompt || "")){
+    return{
+        ...state,
+        agent:"datetime"
+    };
 }
 
 
