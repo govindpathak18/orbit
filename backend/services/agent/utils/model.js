@@ -1,10 +1,10 @@
 // we'll use differnt llm models for differnt agents
 
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import { ChatOpenRouter } from "@langchain/openrouter";
 import { ChatGroq } from "@langchain/groq"
 import dotenv from "dotenv"
 dotenv.config()
-import { ChatOpenRouter } from "@langchain/openrouter";
 
 
 // deepseek -> coding

@@ -1,3 +1,5 @@
+// The message flow from input to AI
+
 import { useState } from "react";
 import { Send, Paperclip, Square, Zap, MessageSquare, Code2, Presentation, Image as ImageIcon, Globe, FileText, FileSearch, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -40,76 +42,58 @@ export default function ChatInput({
 
   // placeholders for the input field based on the selected agent
   const placeholders = {
-
     auto: "Ask orbit...",
-
     chat: "Chat with orbit...",
-
     coding: "Describe the software you want...",
-
     pdf: "Generate a PDF about...",
-
     pdf_rag: "Ask a question about your uploaded PDF...",
-
     ppt: "Create a presentation about...",
-
     image: "Describe the image...",
-
     search: "Search the web..."
-
   };
 
   // list of agents with their id, icon, and label
   const agents = [
-
     {
       id: "auto",
       icon: Zap,
       label: "Auto"
     },
-
     {
       id: "chat",
       icon: MessageSquare,
       label: "Chat"
     },
-
     {
       id: "coding",
       icon: Code2,
       label: "Coding"
     },
-
     {
       id: "pdf",
       icon: FileText,
       label: "PDF"
     },
-
     {
       id: "pdf_rag",
       icon: FileSearch,
       label: "PDF Q&A"
     },
-
     {
       id: "ppt",
       icon: Presentation,
       label: "PPT"
     },
-
     {
       id: "image",
       icon: ImageIcon,
       label: "Image"
     },
-
     {
       id: "search",
       icon: Globe,
       label: "Search"
     }
-
   ];
 
   // useEffect to initialize the speech recognition instance and set up event listeners
@@ -150,7 +134,6 @@ export default function ChatInput({
 
   // function to toggle the speech recognition on and off
   const toggleMic = () => {
-
     // check if the speech recognition instance is available
     if (!recognitionRef.current) {
       alert("Speech Recognition not supported");
@@ -175,7 +158,7 @@ export default function ChatInput({
     }
   };
 
-  // function to handle sending the prompt to the backend and updating the redux store with the response
+  // *** function to handle sending the prompt to the backend and updating the redux store with the response
   const handleSend = async () => {
 
     const prompt = value.trim();
@@ -185,6 +168,8 @@ export default function ChatInput({
 
     try {
       let conversation = selectedConversation;
+
+      // if there is no selected conversation, create a new one and set it as the selected conversation
       if (!conversation) {
         const newConversation = await createConversation();
         dispatch(addConversation(newConversation));
@@ -192,11 +177,13 @@ export default function ChatInput({
         conversation = newConversation;
       }
 
+      // if the conversation title is "New Chat", update it with the first 40 characters of the prompt
       if (conversation.title === "New Chat") {
         await updateConversations(conversation._id, prompt.slice(0, 40));
         dispatch(setConvTitle({ conversationId: conversation._id, title: prompt.slice(0, 40) }));
       }
 
+      // add the user message to the redux store with the selected file (if any) and a local-only preview URL for the file
       dispatch(addMessage({
         role: "user",
         content: prompt,
@@ -209,7 +196,7 @@ export default function ChatInput({
           }
           : null
       }));
-      setValue("");
+      setValue(""); // clear the input field after sending the prompt
 
       // create a new FormData object to send the prompt and selected file to the backend
       const formData = new FormData();
@@ -227,7 +214,7 @@ export default function ChatInput({
 
       // send the FormData object to the backend and wait for the response
       const data = await sendPrompt(formData);
-      console.log(data)
+      // console.log(data)
       dispatch(
         addMessage({
           role: "assistant",
@@ -253,7 +240,7 @@ export default function ChatInput({
       });
     }
     finally {
-      dispatch(setIsLoading(false));
+      dispatch(setIsLoading(false)); 
     }
   };
 
@@ -424,3 +411,16 @@ export default function ChatInput({
     </div>
   );
 }
+
+
+// Flow when user sends a message
+// User types prompt
+// handleSend() runs
+// If no selected conversation, create a new conversation
+// Save new conversation in Redux
+// Add user message to messages state
+// Build FormData
+// Send it to backend /api/agent/chat
+// Backend returns assistant answer + images + artifacts
+// Redux adds assistant message
+// UI re-renders with message list

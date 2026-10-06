@@ -12,33 +12,39 @@ import { setArtifacts, setMessages } from "../redux/messageSlice.js";
 import BillingDrawer from "./BillingDrawer";
 
 export default function Sidebar() {
-  const [hovered, setHovered] = useState(null);
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const { userData } = useSelector((state) => state.user);
-  const { conversations, selectedConversation } = useSelector((state) => state.conversation);
-  const dispatch = useDispatch();
-  const [showBilling, setShowBilling] = useState(false);
-  const currentUserId = userData?._id || userData?.userId;
+  
+  const [hovered, setHovered] = useState(null); // State to track which conversation is being hovered over
+  const [collapsed, setCollapsed] = useState(false); // State to track whether the sidebar is collapsed or expanded
+  const [mobileOpen, setMobileOpen] = useState(false); // State to track whether the sidebar is open on mobile devices
+  const [imageError, setImageError] = useState(false); // State to track if there was an error loading the user's avatar image
+  const [showBilling, setShowBilling] = useState(false); // State to track whether the billing drawer is open or closed
 
+  const { userData } = useSelector((state) => state.user); // Accessing the user data from the Redux store
+  const { conversations, selectedConversation } = useSelector((state) => state.conversation); // Accessing the conversations and selected conversation from the Redux store
+
+  const dispatch = useDispatch(); // Redux dispatch function to update the store
+  const currentUserId = userData?._id || userData?.userId; // Accessing the current user's ID from the user data from the Redux store
+
+  // Function to handle user logout
   const logout = async () => {
     try {
       await api.post("/api/auth/logout");
     } catch (error) {
       console.log(error);
-    } finally {
+    } finally { // Clear session ID and reset user data in Redux store even if the logout request fails
       clearSessionId();
       dispatch(setUserData(null));
     }
   };
 
+  // custom hook to fetch conversations when the component mounts or when the current user ID changes
   useEffect(() => {
     if (!currentUserId) {
-      dispatch(setConversations([]));
+      dispatch(setConversations([])); // Clear conversations in Redux store if there is no current user ID
       return;
     }
 
+    // fetch conversations from the backend and update the Redux store
     const fetchConversations = async () => {
       try {
         const data = await getConversations();
@@ -47,16 +53,27 @@ export default function Sidebar() {
         console.log(error);
       }
     };
-    fetchConversations();
-  }, [currentUserId, dispatch]);
 
+    fetchConversations();
+
+  }, [currentUserId, dispatch]); // dependencies: currentUserId and dispatch, so the effect runs when either changes
+
+  // Function to handle creating a new conversation
   const handleCreateConversation = () => {
-    dispatch(setSelectedConversation(null));
-    dispatch(setMessages([]));
-    dispatch(setArtifacts([]));
-    setMobileOpen(false);
+    dispatch(setSelectedConversation(null)); // Clear the selected conversation in the Redux store
+    dispatch(setMessages([])); // Clear the messages in the Redux store
+    dispatch(setArtifacts([])); // Clear the artifacts in the Redux store
+    setMobileOpen(false); // Close the sidebar on mobile devices
   };
 
+
+  // ***
+  // user clicks conversation
+  // selectedConversation updates
+  // messages are fetched
+  // Redux gets messages
+  // MessageList component reads them and renders them
+  // This is exactly how React state-driven UIs work.
   const handleSelectConversation = async (conversation) => {
     setMobileOpen(false);
     dispatch(setSelectedConversation(conversation));
@@ -66,8 +83,7 @@ export default function Sidebar() {
   };
 
   const handleDeleteConversation = async (event, conversation) => {
-    event.stopPropagation();
-
+    event.stopPropagation(); // Prevent the click event from propagating to the parent elements, which would trigger the selection of the conversation
     const confirmed = window.confirm("Delete this conversation?");
     if (!confirmed) return;
 
@@ -364,3 +380,101 @@ export default function Sidebar() {
     </>
   );
 }
+
+//when user is loaded, the app fetches chat history
+// each conversation is stored in Redux
+// sidebar re-renders and shows them
+
+// Redux
+// │
+// ├── user
+// │    └── userData
+// │
+// └── conversation
+//      ├── conversations
+//      └── selectedConversation
+
+
+//                        SIDEBAR
+//                           │
+//              ┌────────────┴─────────────┐
+//              │                          │
+//        React Local State            Redux State
+//              │                          │
+//      ┌───────┼────────┐          ┌──────┴─────────┐
+//      ↓       ↓        ↓          ↓                ↓
+//  collapsed hovered  mobile     userData       conversations
+//  billing   exporting          selectedConversation
+//                                     │
+//                                     ↓
+//                               Redux Store
+//                                     │
+//                      ┌──────────────┴──────────────┐
+//                      │                             │
+//                   dispatch()                  useSelector()
+//                      │                             │
+//                      ↓                             ↓
+//                UPDATE DATA                    READ DATA
+
+
+
+//                            ┌──────────────┐
+//                            │   BACKEND    │
+//                            └──────┬───────┘
+//                                   │
+//                        API functions return data
+//                                   │
+//                                   ↓
+// ┌─────────────────────────────────────────────────────────┐
+// │                       SIDEBAR                           │
+// │                                                         │
+// │  getConversations()                                     │
+// │         │                                               │
+// │         ↓                                               │
+// │  dispatch(setConversations(data))                       │
+// │         │                                               │
+// │         ↓                                               │
+// │  ┌──────────────────────────────────────────────┐       │
+// │  │              REDUX STORE                     │       │
+// │  │                                              │       │
+// │  │ conversation:                                │       │
+// │  │   conversations: [...]                       │       │
+// │  │   selectedConversation: {...}                │       │
+// │  │                                              │       │
+// │  │ user:                                        │       │
+// │  │   userData: {...}                            │       │
+// │  └───────────────────┬──────────────────────────┘       │
+// │                      │                                  │
+// │                useSelector()                            │
+// │                      │                                  │
+// │                      ↓                                  │
+// │             SIDEBAR RE-RENDERS                          │
+// │                      │                                  │
+// │       ┌──────────────┼──────────────┐                   │
+// │       ↓              ↓              ↓                   │
+// │   Chat List       User Info     Selected Chat           │
+// │       │                                                 │
+// │       │ click                                           │
+// │       ↓                                                 │
+// │ handleSelectConversation()                              │
+// │       │                                                 │
+// │       ├── dispatch(setSelectedConversation())           │
+// │       │                                                 │
+// │       ├── getMessages(id) ───────────────→ BACKEND      │
+// │       │                                  │              │
+// │       │                                  ↓              │
+// │       │                           messages + artifacts  │
+// │       │                                  │              │
+// │       ├── dispatch(setMessages()) ←──────┘              │
+// │       │                                                 │
+// │       └── dispatch(setArtifacts())                      │
+// │                                                         │
+// └─────────────────────────────────────────────────────────┘
+
+
+//  classic React pattern:
+// render
+// effect runs
+// fetch data
+// update state
+// UI rerenders

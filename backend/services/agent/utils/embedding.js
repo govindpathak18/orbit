@@ -1,5 +1,4 @@
-import { GoogleGenerativeAIEmbeddings }
-from "@langchain/google-genai";
+import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
 
 // embeddings model
 export const embeddings = new GoogleGenerativeAIEmbeddings({

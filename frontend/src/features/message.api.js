@@ -1,5 +1,6 @@
-import api from "../utils/axios";
+// API calls related to messages
 
+import api from "../utils/axios";
 
 export const getMessages =async(conversationId)=>{
 

@@ -18,6 +18,7 @@ export const chatAgent = async (state) => {
 
   const history = await getMemory(state.conversationId);
 
+  // format search result(if)
   const normalizeSearchResults = (results) => {
     if (!results) return "";
 
@@ -57,8 +58,7 @@ export const chatAgent = async (state) => {
 
   const searchContext = state.searchResults
     ? `
-    Web Search Results:
-    ${normalizeSearchResults(state.searchResults)}
+    Web Search Results: ${normalizeSearchResults(state.searchResults)}
 
     Use the above search results to answer the user.
     If the results include URLs or links, include them directly in the answer using markdown link formatting.

@@ -1,9 +1,10 @@
+// This utility function detects the programming language of a file based on its extension.
+
 export const detectLanguage = (
   fileName = ""
 ) => {
 
-  const name =
-    fileName.toLowerCase();
+  const name = fileName.toLowerCase();
 
   if (name.endsWith(".html"))
     return "html";

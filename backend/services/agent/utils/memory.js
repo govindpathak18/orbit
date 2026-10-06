@@ -10,7 +10,7 @@ export const getMemory = async (conversationId) => {
 
     const cached = await redis.get(key);
 
-    if (cached) {
+    if (cached) { // redis hit
         return JSON.parse( cached );
     }
 
@@ -28,11 +28,7 @@ export const getMemory = async (conversationId) => {
 };
 
 // adds new messages to redis to keep it updated
-export const addMessage = async (
-        conversationId,
-        role,
-        content
-    ) => {
+export const addMessage = async (conversationId,role,content) => {
 
         const key = `conversation:${conversationId}`;
 

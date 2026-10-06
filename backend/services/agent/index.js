@@ -7,18 +7,20 @@ import router from "./routes/agent.route.js";
 dotenv.config();
 
 const app = express();
+
 const allowedOrigins = [
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL,
+    origin: allowedOrigins,
     credentials: true,
   })
 );
 
 app.use(express.json());
+
 const port = process.env.PORT || 8003;
 
 app.get("/health", (req, res) => {

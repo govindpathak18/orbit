@@ -1,3 +1,5 @@
+// The main chat area where the user can see the conversation and input messages
+
 import { useState } from "react";
 import AIBanner from "./AiBanner";
 import ChatInput from "./ChatInput";

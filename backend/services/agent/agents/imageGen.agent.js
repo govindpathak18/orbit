@@ -17,7 +17,7 @@ export const imageAgent = async (state) => {
 
     await deductCredits(state.userId, "image");
 
-    const llm = getModel("image");
+    const llm = getModel("image"); 
 
     // generate an enhanced prompt
     const promptResponse = await llm.invoke(`

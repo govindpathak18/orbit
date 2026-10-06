@@ -1,8 +1,12 @@
+// It is the first page that the user sees when they open the app.
+ // It contains the sidebar, chat area, and artifact panel.
+ // If the user is not logged in, it shows a login modal.
+
 import { useDispatch, useSelector } from "react-redux";
 import { FcGoogle } from "react-icons/fc";
-import ArtifactPanel from "../components/ArtifactPanel";
-import ChatArea from "../components/ChatArea";
 import Sidebar from "../components/Sidebar";
+import ChatArea from "../components/ChatArea";
+import ArtifactPanel from "../components/ArtifactPanel";
 import api from "../utils/axios";
 import { clearSessionId, setSessionId } from "../utils/session";
 import { setUserData } from "../redux/user.slice";
@@ -29,10 +33,11 @@ function Home() {
     }
 
     const handleGoogleLogin = async () => {
+
         const result = await signInWithPopup(auth, googleProvider);
 
         const token = await result.user.getIdToken();
-        await login(token)
+        await login(token);
     };
 
     return (
@@ -72,3 +77,13 @@ function Home() {
 }
 
 export default Home;
+
+
+// FLOW : UI action → async function → API → backend → response → Redux update → component rerender
+// 1. User opens the app and sees the Home page.
+// 2. If the user is not logged in, a login modal is displayed.
+// 3. User clicks on "Continue with Google" button.
+// 4. The app uses Firebase to handle Google authentication.
+// 5. After successful authentication, the app sends the token to the backend for verification and session creation.
+// 6. The backend responds with user data and a session ID, which is stored in the Redux store and local storage respectively.
+// 7. The user can now access the chat and artifact features of the app.

@@ -1,7 +1,5 @@
 // for creating a RAG (Retrieval-Augmented Generation) agent
-//  that can process PDF files and
-// answer questions based on the content of the uploaded PDF.
-//
+// that can process PDF files and answer questions based on the content of the uploaded PDF.
 // supports multi-turn follow-up questions about the same PDF within a
 // conversation: the first upload embeds the PDF into a Qdrant collection
 // keyed by conversationId and remembers it in Redis, so later turns don't
@@ -26,6 +24,7 @@ const POINTER_TTL_SECONDS = 60 * 60 * 24; // 24h
 const NO_PDF_MESSAGE = "Please attach a PDF file to ask questions about it.";
 
 export const pdfRagAgent = async (state) => {
+
   const collectionName = `pdf-${state.conversationId}`;
   const pointerKey = `pdf-context:${state.conversationId}`;
 
@@ -63,10 +62,10 @@ export const pdfRagAgent = async (state) => {
       });
 
       // create documents of the chunks
-      const docs = await splitter.createDocuments([text]);
+      const docs = await splitter.createDocuments([text]); // array of chunks
 
       // ** store the documents in a vector store (Qdrant) for similarity search
-      vectorStore = await createVectorStore(collectionName, docs);
+      vectorStore = await createVectorStore(collectionName, docs); // automatically creates the collection if it doesn't exist
 
       // only remember this PDF once it's actually been embedded successfully
       await redis.set(

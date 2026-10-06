@@ -1,0 +1,236 @@
+﻿┌──────────────────────────────────────────────────────────────────────────────┐
+│                                Browser                                       │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         frontend/src/main.jsx                                │
+│  - App entry point.                                                          │
+│  - Creates the React root using createRoot().                                │
+│  - Imports global CSS and the root App component.                            │
+│  - Wraps the app in <Provider store={store}> so Redux works globally.        │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         frontend/src/App.jsx                                 │
+│  - Sets up BrowserRouter.                                                    │
+│  - Defines the root route / and renders Home.                                │
+│  - Calls useCurrentUser() so the app loads the current user on startup.      │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                    frontend/src/hooks/useCurrentUser.jsx                     │
+│  - Runs when the app mounts and fetches /api/me.                             │
+│  - Saves the logged-in user to Redux if the session is valid.                │
+│  - Clears the user state if the backend returns 401.                         │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                      frontend/src/redux/store.js                             │
+│  - Main Redux store for the application.                                     │
+│  - Combines user, conversation, and message reducers into one state tree.    │
+│  - Gives all components one centralized source of shared state.              │
+└───────┬───────────────────────┬───────────────────────┬──────────────────────┘
+        │                       │                       │
+        ▼                       ▼                       ▼
+┌──────────────────┐   ┌──────────────────────────┐   ┌──────────────────────────┐
+│ user.slice.js    │   │ conversationSlice.js     │   │ messageSlice.js          │
+│ ---------------- │   │ -----------------------  │   │ -----------------------  │
+│ state:           │   │ state:                   │   │ state:                   │
+│ userData         │   │ conversations            │   │ messages                 │
+│                  │   │ selectedConversation     │   │ isLoading                │
+│ actions:         │   │ actions:                 │   │ artifacts                │
+│ setUserData      │   │ setConversations         │   │ setMessages              │
+│                  │   │ addConversation          │   │ addMessage               │
+│                  │   │ setSelectedConversation  │   │ setIsLoading             │
+│                  │   │ setConvTitle             │   │ setArtifacts             │
+│                  │   │ removeConversation       │   │                          │
+└──────────────────┘   └──────────────────────────┘   └──────────────────────────┘
+        │
+        │
+        ▼
+┌────────────────────────────────────────────────────────────────────────────────────────────┐
+│                     frontend/src/pages/Home.jsx                                            │
+│  - Main authentication + app shell page.                                                   │
+│  - Reads Redux userData and decides whether to show login or workspace.                    │
+│  - Handles Google sign-in with Firebase and then sends token to backend.                   │
+│  - After successful login, renders the full app shell: Sidebar + ChatArea + ArtifactPanel. │
+└───────────────────────────────┬────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                    frontend/src/utils/session.js                             │
+│  - Saves the session ID in localStorage and cookies.                         │
+│  - Provides helper functions to read, save, and clear the session.           │
+│  - Keeps the frontend authenticated across refreshes.                        │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                      frontend/src/utils/axios.js                             │
+│  - Shared Axios instance for the whole app.                                  │
+│  - Adds Authorization and x-session-id headers automatically.                │
+│  - Handles 401 unauthorized responses and 429 retry logic.                   │
+│  - Centralizes API request setup for the entire frontend.                    │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                  frontend/src/features/* (API wrapper layer)                 │
+│  - Keeps request logic out of UI components.                                 │
+│  - conversation.api.js: create, fetch, update, and delete conversations.     │
+│  - message.api.js: load message history for a selected conversation.         │
+│  - agent.api.js: send prompt and export conversation PDF.                    │
+│  - billing.api.js: create Razorpay orders.                                   │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         frontend/src/components/Sidebar.jsx                  │
+│  - Left navigation panel for chat history.                                   │
+│  - Fetches conversations and renders the list of chat threads.               │
+│  - Lets the user create a new chat, select one, delete one, and export it.   │ 
+│  - Displays profile, logout, and opens the billing drawer.                   │ 
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         frontend/src/components/ChatArea.jsx                 │
+│  - Main workspace area for chat.                                             │
+│  - Composes Navbar, MessageList, AiBanner, and ChatInput.                    │
+│  - Acts as the central content column of the app.                            │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                      frontend/src/components/ChatInput.jsx                   │
+│  - Main message composer for AI chat.                                        │
+│  - Local state holds input text, selected agent, mic state, and file.        │
+│  - On send, creates a conversation if needed and dispatches user message.    │
+│  - Sends form data with prompt, agent, and optional file to backend.         │
+│  - Adds assistant reply and artifacts to Redux when the response comes back. │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                          Redux message state                                 │
+│  - messages[]: stores the active chat timeline.                              │
+│  - isLoading: tells the UI when the AI is generating a response.             │
+│  - artifacts[]: stores generated files/code from backend responses.          │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                    frontend/src/components/MessageList.jsx                   │
+│  - Reads messages from Redux and renders the chat timeline.                  │
+│  - Auto-scrolls when new messages arrive.                                    │
+│  - Fetches messages whenever selectedConversation changes.                   │
+│  - Shows an animated loading state while the AI is thinking.                 │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                 frontend/src/components/MessageBubble.jsx                    │
+│  - Renders each message in a chat bubble.                                    │
+│  - Supports markdown, headings, lists, tables, links, and inline code.       │
+│  - Displays images and code blocks with syntax highlighting.                 │
+│  - Includes copy-to-clipboard and lightbox for attachments.                  │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                frontend/src/components/ArtifactPanel.jsx                     │
+│  - Displays generated artifacts such as HTML/CSS/JS files.                   │
+│  - Shows code tabs and Monaco editor for file inspection.                    │ 
+│  - Renders live preview in an iframe for generated UI code.                  │
+│  - Lets user copy code and switch between code and preview modes.            │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                 frontend/src/components/BillingDrawer.jsx                    │
+│  - Renders plan and credit information.                                      │
+│  - Shows current plan, credit usage, and upgrade cards.                      │
+│  - Creates Razorpay orders and verifies payment completion.                  │
+│  - Is opened from Sidebar when the user wants to upgrade.                    │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                      frontend/src/components/AiBanner.jsx                    │
+│  - Displays short-lived warning or error notifications.                      │
+│  - Auto-dismisses after a delay and uses motion animation.                   │
+│  - Used when backend calls fail or user actions need feedback.               │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                     frontend/src/components/Navbar.jsx                       │
+│  - Top header for the active chat workspace.                                 │
+│  - Displays the selected conversation title and message count.               │
+│  - Reads current state from Redux and acts as the chat metadata bar.         │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                     frontend/src/components/ModelSelector.jsx                │
+│  - Placeholder component for model selection.                                │
+│  - Not deeply wired in the current app flow, but planned for future use.     │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                    frontend/src/utils/detectLanguage.js                      │
+│  - Maps file names to language IDs for Monaco/syntax highlighting.           │
+│  - Helps ArtifactPanel render the right code mode for each file.             │
+│  - Example: .js -> javascript, .html -> html, .py -> python.                 │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        frontend/src/firebase.js                              │
+│  - Initializes Firebase and the Google auth provider.                        │
+│  - Connects the frontend Google login flow to Firebase authentication.       │
+│  - Used by Home.jsx when the user clicks Continue with Google.               │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+User action
+   ↓
+Component local state
+   ↓
+dispatch Redux action
+   ↓
+Redux store updates
+   ↓
+other components re-render
+   ↓
+UI reflects new data
+
+
+Browser starts app
+→ Redux store created
+→ user/session loaded
+→ chat UI reads and updates shared state
+→ backend response updates Redux and re-renders components
+
+
+1) Local state = temporary UI state
+2) Redux state = shared app state
+
+
+Summary:
+- main.jsx = startup bootstrap
+- App.jsx = routing and shell setup
+- Redux = global app memory
+- Home.jsx = auth + app container
+- ChatInput.jsx = message creation and send action
+- MessageList.jsx = renders all chat messages
+- MessageBubble.jsx = renders each message visually
+- ArtifactPanel.jsx = displays generated files/preview
+- Sidebar.jsx = conversation management and navigation
+- BillingDrawer.jsx = plans and payment UI
+- API layer = frontend backend communication

@@ -1,4 +1,6 @@
-// import React from 'react'
+// This hook fetches the current user data from the backend 
+// and updates the Redux store with the user information. 
+// It handles authentication errors by clearing the user data if the user is not authenticated (HTTP 401).
 import { useEffect } from 'react'
 import api from '../utils/axios'
 import { useDispatch } from 'react-redux'

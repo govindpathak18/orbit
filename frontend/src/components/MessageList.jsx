@@ -1,3 +1,11 @@
+// This component reads
+//  messages from the Redux store and displays them in a scrollable list.
+//  It also shows a loading indicator when messages are being fetched or generated.
+//  The component automatically scrolls to the bottom when new messages are added or when the loading state changes.:
+// selectedConversation
+
+// Then it maps over messages and renders one MessageBubble per message.
+
 import MessageBubble from "./MessageBubble";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -6,7 +14,6 @@ import { setArtifacts, setMessages } from "../redux/messageSlice";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
-// ______________________LOADING ANIMATION______________________________________
 
 // NeuralPulse component for the pulsing animation -> loading animation
 function NeuralPulse() {

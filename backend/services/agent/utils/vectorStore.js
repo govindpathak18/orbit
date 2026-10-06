@@ -1,5 +1,5 @@
 import { QdrantVectorStore } from "@langchain/qdrant";
-import { embeddings } from "./embedding.js";
+import { embeddings } from "./embedding.js"; // embeeding model
 
 // creating the vectorDB using qdrant vector store and langchain
 

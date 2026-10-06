@@ -1,3 +1,5 @@
+// the panel that shows the code and preview of the artifact
+
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import Editor from "@monaco-editor/react";

@@ -23,9 +23,10 @@ export const codingAgent = async (state) => {
       .trim();
   }
 
-  const llm = getModel("coding");
+  const llm = getModel("coding"); // openrouter
 
-  const response = await llm.invoke(`You are orbit Coding Agent.
+  const response = await llm.invoke(
+    `You are orbit Coding Agent.
 
 Your first task is to identify the user's intent.
 
@@ -242,8 +243,11 @@ User Request:
 
 ${state.prompt}`);
 
-  const content =
-    response.content?.trim();
+
+
+
+  const content = response.content?.trim();
+  
   const files = [];
 
   const matches = [

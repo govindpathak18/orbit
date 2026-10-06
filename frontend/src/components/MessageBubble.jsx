@@ -1,3 +1,12 @@
+// How the assistant response is displayed
+// Important features:
+  // markdown rendering
+  // code blocks with syntax highlighting
+  // clickable images
+  // copy button
+  // links
+  // tables
+  // file attachments
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";

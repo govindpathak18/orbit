@@ -1,3 +1,5 @@
+// Banner that appears when the AI is generating a response
+
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,

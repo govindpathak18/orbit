@@ -1,7 +1,6 @@
 import axios from "axios";
 
-const authServiceUrl =
-    process.env.AUTH_SERVICE_URL || process.env.AUTH_SERVICE;
+const authServiceUrl = process.env.AUTH_SERVICE_URL || process.env.AUTH_SERVICE;
 
 export const deductCredits = async (userId, agent) => {
     try {

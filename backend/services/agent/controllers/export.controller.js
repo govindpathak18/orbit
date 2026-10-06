@@ -1,5 +1,4 @@
 // exports an existing conversation's message history as a PDF transcript.
-//
 // this is a plain UI action on existing data, not a chat prompt -- it does
 // not go through the LangGraph router/agents at all, and (like the
 // datetime agent) makes no LLM call and costs no credits.
