@@ -18,7 +18,7 @@ function useCurrentUser() {
                     dispatch(setUserData(null))
                     return
                 }
-                console.log(error)
+                console.error("Failed to load current user:", error)
             }
         }
         get()

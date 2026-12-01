@@ -28,7 +28,7 @@ function Home() {
             dispatch(setUserData(data.user))
         } catch (error) {
             clearSessionId()
-            console.log(error)
+            console.error("Login failed:", error)
         }
     }
 

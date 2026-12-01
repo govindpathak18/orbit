@@ -30,7 +30,7 @@ export default function Sidebar() {
     try {
       await api.post("/api/auth/logout");
     } catch (error) {
-      console.log(error);
+      console.error("Logout request failed:", error);
     } finally { // Clear session ID and reset user data in Redux store even if the logout request fails
       clearSessionId();
       dispatch(setUserData(null));
@@ -50,7 +50,7 @@ export default function Sidebar() {
         const data = await getConversations();
         dispatch(setConversations(data));
       } catch (error) {
-        console.log(error);
+        console.error("Failed to load conversations:", error);
       }
     };
 
@@ -96,7 +96,7 @@ export default function Sidebar() {
       }
       setMobileOpen(false);
     } catch (error) {
-      console.log(error);
+      console.error("Failed to delete conversation:", error);
     }
   };
 
@@ -110,7 +110,7 @@ export default function Sidebar() {
       const { downloadUrl } = await exportConversationPdf(conversation._id, conversation.title);
       window.open(downloadUrl, "_blank");
     } catch (error) {
-      console.log(error);
+      console.error("Failed to export conversation:", error);
       alert(error.response?.data?.message || "Failed to export conversation.");
     } finally {
       setExportingId(null);

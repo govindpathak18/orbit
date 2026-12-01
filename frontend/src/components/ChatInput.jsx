@@ -220,7 +220,6 @@ export default function ChatInput({
       // send the FormData object to the backend and wait for the response
       const data = await sendPrompt(formData, controller.signal);
       if (controller.signal.aborted) return;
-      // console.log(data)
       dispatch(
         addMessage({
           role: "assistant",
@@ -228,8 +227,6 @@ export default function ChatInput({
           images: data.images
         })
       );
-
-      // console.log(data)
 
       if (data.artifacts) {
         dispatch(

@@ -152,7 +152,6 @@ function MessageBubble({ role, content, images, file }) {
             },
 
             code({ className, children }) {
-              console.log(children)
               const value = String(children)
                 .replace(/^\s*```[^\n]*\n/, "")
                 .replace(/\n```\s*$/, "")

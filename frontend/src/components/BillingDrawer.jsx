@@ -31,14 +31,13 @@ export default function BillingDrawer({ open, onClose }) {
         order_id: orderDetails.order.id,
         handler: async (response) => { // calls verifyPayment
           try {
-            const { orderDetails } = await api.post(
+            await api.post(
               "/api/billing/verify-payment",
               response
             );
-            console.log(orderDetails)
           }
           catch (error) {
-            console.log(error);
+            console.error("Payment verification failed:", error);
           }
         },
         theme: { color: "#4F46E5" }
@@ -50,7 +49,7 @@ export default function BillingDrawer({ open, onClose }) {
 
     }
     catch (error) {
-      console.log(error);
+      console.error("Failed to start plan upgrade:", error);
     }
   };
 
