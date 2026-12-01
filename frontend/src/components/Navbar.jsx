@@ -1,8 +1,8 @@
-import { Share2, MoreHorizontal, Zap, ChartBar, MessageCircle, MessageSquare } from "lucide-react";
+import { ChevronDown, ChevronUp, MessageSquare } from "lucide-react";
 import { useSelector } from "react-redux";
 
-export default function Navbar() {
-  const { conversations, selectedConversation } = useSelector(state => state.conversation);
+export default function Navbar({ composerVisible, onToggleComposer }) {
+  const { selectedConversation } = useSelector(state => state.conversation);
   const { messages } = useSelector(state => state.message);
   return (
     <div className="h-14 flex items-center justify-between px-5 border-b border-white/[0.06] surface">
@@ -23,10 +23,16 @@ export default function Navbar() {
 
       {/* Right — actions */}
       <div className="flex items-center gap-3">
-        {/* Small status action to make the header feel more useful */}
-        <button className="hidden md:inline-flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2 text-slate-400 hover:text-slate-200 transition-colors duration-150">
-          <ChartBar size={14} />
-          <span className="text-[12px]">{messages.length} messages</span>
+        <button
+          type="button"
+          onClick={onToggleComposer}
+          aria-expanded={composerVisible}
+          aria-label={composerVisible ? "Hide message composer" : "Show message composer"}
+          title={composerVisible ? "Hide message composer" : "Show message composer"}
+          className="inline-flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2 text-slate-400 hover:text-slate-200 transition-colors duration-150"
+        >
+          {composerVisible ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          <span className="text-[12px]">{composerVisible ? "Hide input" : "Show input"}</span>
         </button>
       </div>
 

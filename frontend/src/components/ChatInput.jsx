@@ -262,10 +262,10 @@ export default function ChatInput({
   };
 
   return (
-    <div className="w-full overflow-hidden px-3 md:px-5 py-3 border-t border-white/[0.06] surface">
+    <div className="h-full min-h-0 w-full flex flex-col overflow-hidden px-3 md:px-5 py-3 border-t border-white/[0.06] surface">
       {/* Composer surface uses theme `surface` for consistent background */}
 
-      <div className="flex flex-col gap-2 bg-white/[0.03] border border-white/[0.07] rounded-2xl px-4 pt-3 pb-2.5">
+      <div className="flex-1 min-h-0 flex flex-col gap-2 bg-white/[0.03] border border-white/[0.07] rounded-2xl px-4 pt-3 pb-2.5">
 
 
         <div className="flex w-[80%] gap-2 pr-2 flex-wrap">
@@ -364,7 +364,7 @@ export default function ChatInput({
           placeholder={placeholders[selectedAgent]}
           rows={2}
           disabled={isLoading}
-          className="w-full bg-transparent outline-none resize-none text-[14px] text-slate-200 placeholder:text-slate-600 leading-snug min-h-[44px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
+          className="flex-1 min-h-[44px] w-full bg-transparent outline-none resize-none text-[14px] text-slate-200 placeholder:text-slate-600 leading-snug [scrollbar-width:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
         />
 
         {/* Bottom row */}
