@@ -23,6 +23,30 @@ const POINTER_TTL_SECONDS = 60 * 60 * 24; // 24h
 
 const NO_PDF_MESSAGE = "Please attach a PDF file to ask questions about it.";
 
+const getQdrantEndpoint = () => {
+  try {
+    const url = new URL(process.env.QDRANT_URL);
+    return `${url.protocol}//${url.host}`;
+  } catch {
+    return "invalid or missing QDRANT_URL";
+  }
+};
+
+const getErrorDetails = (error) => {
+  const details = [];
+  let current = error;
+
+  while (current && details.length < 4) {
+    details.push({
+      message: current.message || String(current),
+      code: current.code,
+    });
+    current = current.cause;
+  }
+
+  return details;
+};
+
 export const pdfRagAgent = async (state) => {
 
   const collectionName = `pdf-${state.conversationId}`;
@@ -82,9 +106,11 @@ export const pdfRagAgent = async (state) => {
       if (!process.env.QDRANT_URL) {
         throw new Error("QDRANT_URL is not configured");
       }
+      stage = "Checking Qdrant connection";
       await deleteCollectionIfExists(collectionName);
 
       // ** store the documents in a vector store (Qdrant) for similarity search
+      stage = "Embedding and indexing PDF";
       vectorStore = await createVectorStore(collectionName, docs); // automatically creates the collection if it doesn't exist
 
       // only remember this PDF once it's actually been embedded successfully
@@ -187,7 +213,8 @@ ${state.prompt}
   } catch (error) {
     console.error("PDF RAG failed:", {
       stage,
-      error: error.message || String(error),
+      qdrantEndpoint: getQdrantEndpoint(),
+      errors: getErrorDetails(error),
     });
     return {
       ...state,
