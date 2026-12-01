@@ -3,8 +3,10 @@ import proxy from "express-http-proxy";
 // Adds user information to the downstream service request.
 // Cookies are not forwarded, so authentication/user headers are copied manually.
 
-export const proxyWithUser = (serviceUrl) => {
+export const proxyWithUser = (serviceUrl, proxyOptions = {}) => {
   return proxy(serviceUrl, {
+    ...proxyOptions,
+
     proxyReqPathResolver: (req) => {
       return req.originalUrl;
     },

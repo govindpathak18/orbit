@@ -52,7 +52,7 @@ app.use(cookieParser());
 app.use(
   "/api/agent",
   protect,
-  proxyWithUser(serviceUrls.agent)
+  proxyWithUser(serviceUrls.agent, { parseReqBody: false })
 );
 
 app.use(express.json());
