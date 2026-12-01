@@ -7,7 +7,7 @@ import { addMessage, setArtifacts, setIsLoading } from "../redux/messageSlice";
 import { sendPrompt } from "../features/agent.api";
 import { Mic, MicOff } from "lucide-react";
 import { useEffect } from "react";
-import { createConversation, updateConversations } from "../features/conversation.api";
+import { createConversation, updateConversation } from "../features/conversation.api";
 import { addConversation, setConvTitle, setSelectedConversation } from "../redux/conversationSlice";
 import { useRef } from "react";
 
@@ -27,6 +27,7 @@ export default function ChatInput({
   const recognitionRef = useRef(null);
 
   const dispatch = useDispatch();
+  const requestControllerRef = useRef(null);
 
   // get the selected conversation and loading state from the redux store
   const { selectedConversation } = useSelector(state => state.conversation);
@@ -162,8 +163,10 @@ export default function ChatInput({
   const handleSend = async () => {
 
     const prompt = value.trim();
-    if (!prompt) return;
+    if (!prompt || requestControllerRef.current) return;
 
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
     dispatch(setIsLoading(true));
 
     try {
@@ -175,11 +178,13 @@ export default function ChatInput({
         dispatch(addConversation(newConversation));
         dispatch(setSelectedConversation(newConversation));
         conversation = newConversation;
+        if (controller.signal.aborted) return;
       }
 
       // if the conversation title is "New Chat", update it with the first 40 characters of the prompt
       if (conversation.title === "New Chat") {
-        await updateConversations(conversation._id, prompt.slice(0, 40));
+        await updateConversation(conversation._id, prompt.slice(0, 40));
+        if (controller.signal.aborted) return;
         dispatch(setConvTitle({ conversationId: conversation._id, title: prompt.slice(0, 40) }));
       }
 
@@ -213,7 +218,8 @@ export default function ChatInput({
       setSelectedFile(null)
 
       // send the FormData object to the backend and wait for the response
-      const data = await sendPrompt(formData);
+      const data = await sendPrompt(formData, controller.signal);
+      if (controller.signal.aborted) return;
       // console.log(data)
       dispatch(
         addMessage({
@@ -233,6 +239,15 @@ export default function ChatInput({
 
     }
     catch (error) {
+      if (
+        controller.signal.aborted ||
+        error.code === "ERR_CANCELED" ||
+        error.name === "CanceledError" ||
+        error.name === "AbortError"
+      ) {
+        return;
+      }
+
       setBanner({
         open: true,
         title: error.response?.data?.title || "Something went wrong",
@@ -240,8 +255,13 @@ export default function ChatInput({
       });
     }
     finally {
-      dispatch(setIsLoading(false)); 
+      requestControllerRef.current = null;
+      dispatch(setIsLoading(false));
     }
+  };
+
+  const handleStop = () => {
+    requestControllerRef.current?.abort();
   };
 
   return (
@@ -388,7 +408,7 @@ export default function ChatInput({
 
           {/* Right — send / stop */}
           <button
-            onClick={handleSend}
+            onClick={isLoading ? handleStop : handleSend}
             disabled={!isLoading && !value.trim()}
             className={`flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer transition-all duration-150
               ${isLoading

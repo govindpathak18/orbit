@@ -41,19 +41,25 @@ export const pdfRagAgent = async (state) => {
     let vectorStore;
 
     if (state.file) {
-      // new upload -- replace whatever was there before so re-uploading a
-      // different PDF doesn't mix its chunks in with the old one's
-      // (fromDocuments only creates a collection if missing, it never
-      // overwrites one that already exists)
-      await deleteCollectionIfExists(collectionName);
-
       // get the buffer of the file/pdf uploaded by the user
       const buffer = fs.readFileSync(state.file.path);
 
       // parse the PDF file to extract text content
       const pdf = new PDFParse({ data: buffer });
-      const result = await pdf.getText();
-      const text = result.text;
+      let text;
+      try {
+        const result = await pdf.getText();
+        text = result.text;
+      } finally {
+        await pdf.destroy();
+      }
+
+      if (!text?.trim()) {
+        return {
+          ...state,
+          response: "I couldn't extract selectable text from this PDF. Please use a text-based PDF or OCR it first.",
+        };
+      }
 
       // ** create chunks of text from the extracted text using RecursiveCharacterTextSplitter from langchain
       const splitter = new RecursiveCharacterTextSplitter({
@@ -63,6 +69,9 @@ export const pdfRagAgent = async (state) => {
 
       // create documents of the chunks
       const docs = await splitter.createDocuments([text]); // array of chunks
+
+      // Replace the previous PDF only after confirming this upload has text.
+      await deleteCollectionIfExists(collectionName);
 
       // ** store the documents in a vector store (Qdrant) for similarity search
       vectorStore = await createVectorStore(collectionName, docs); // automatically creates the collection if it doesn't exist

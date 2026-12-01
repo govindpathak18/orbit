@@ -6,8 +6,17 @@ import axios from "axios"
 const chatServiceUrl = process.env.CHAT_SERVICE_URL || process.env.CHAT_SERVICE;
 
 export const chat = async (req, res, next) => {
+  const controller = new AbortController();
+  const abortOnDisconnect = () => controller.abort();
+  const abortIfResponseClosed = () => {
+    if (!res.writableEnded) {
+      controller.abort();
+    }
+  };
 
   try {
+    req.once("aborted", abortOnDisconnect);
+    res.once("close", abortIfResponseClosed);
 
     // get user prompt
     const {
@@ -23,13 +32,15 @@ export const chat = async (req, res, next) => {
       "user",
       prompt
     );
+    if (controller.signal.aborted) return;
 
     // calls save-message route to save the message(prompt)
     await axios.post(`${chatServiceUrl}/api/chat/save-message`, {
       conversationId,
       role: "user",
       content: prompt
-    })
+    }, { signal: controller.signal });
+    if (controller.signal.aborted) return;
 
 
     // invoke grpah
@@ -39,7 +50,8 @@ export const chat = async (req, res, next) => {
       userId: req.headers["x-user-id"],
       agent,
       file: req.file
-    });
+    }, { signal: controller.signal });
+    if (controller.signal.aborted) return;
 
 
     // adds the ai response(result) message
@@ -58,7 +70,8 @@ export const chat = async (req, res, next) => {
         content: result.response,
         images: result.images,
         artifacts: result.artifacts || []
-      }
+      },
+      { signal: controller.signal }
     )
 
 
@@ -70,8 +83,12 @@ export const chat = async (req, res, next) => {
     });
 
   } catch (error) {
+    if (controller.signal.aborted) return;
     // pass the error to the global error handler
     next(error)
+  } finally {
+    req.off("aborted", abortOnDisconnect);
+    res.off("close", abortIfResponseClosed);
   }
 
 }

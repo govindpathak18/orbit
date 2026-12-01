@@ -4,10 +4,18 @@ import { embeddings } from "./embedding.js"; // embeeding model
 // creating the vectorDB using qdrant vector store and langchain
 
 const qdrantConfig = (collectionName) => ({
-    url: process.env.QDRANT_URL,
+    url: getQdrantUrl(),
     apiKey: process.env.QDRANT_API_KEY,
     collectionName
 });
+
+const getQdrantUrl = () => {
+    if (!process.env.QDRANT_URL) {
+        throw new Error("QDRANT_URL is not configured");
+    }
+
+    return process.env.QDRANT_URL;
+};
 
 export const createVectorStore = async(collectionName,docs)=>{
     return await QdrantVectorStore.fromDocuments(
@@ -34,14 +42,12 @@ export const collectionExists = async(collectionName)=>{
     return collections.some((c) => c.name === collectionName);
 };
 
-// best-effort cleanup before re-embedding a new file into a collection name
-// that may already exist (fromDocuments only creates-if-missing, it never
-// overwrites, so re-uploads would otherwise mix old and new document chunks)
+// Remove the existing collection before re-embedding a replacement PDF.
 export const deleteCollectionIfExists = async(collectionName)=>{
-    try {
-        const store = new QdrantVectorStore(embeddings, qdrantConfig(collectionName));
+    const store = new QdrantVectorStore(embeddings, qdrantConfig(collectionName));
+    const { collections } = await store.client.getCollections();
+
+    if (collections.some((collection) => collection.name === collectionName)) {
         await store.client.deleteCollection(collectionName);
-    } catch (err) {
-        console.error("Qdrant collection cleanup error:", err.message || err);
     }
 };
