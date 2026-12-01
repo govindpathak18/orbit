@@ -1,15 +1,52 @@
 import "dotenv/config";
 import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
 
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+const getRetryDelay = (error) => {
+    const message = error.message || "";
+    const retryDelayMatch = message.match(/retry in (\d+(?:\.\d+)?)s/i);
+
+    return retryDelayMatch
+        ? Math.ceil(Number(retryDelayMatch[1]) * 1000)
+        : 31_000;
+};
+
 class ValidatingGoogleGenerativeAIEmbeddings extends GoogleGenerativeAIEmbeddings {
+    constructor(fields) {
+        super(fields);
+        this.maxBatchSize = 32;
+    }
+
     async _embedDocumentsContent(documents) {
         const vectors = [];
 
         for (let start = 0; start < documents.length; start += this.maxBatchSize) {
             const batch = documents.slice(start, start + this.maxBatchSize);
-            const response = await this.client.batchEmbedContents({
-                requests: batch.map((document) => this._convertToContent(document))
-            });
+            let response;
+            let retries = 0;
+
+            while (!response) {
+                try {
+                    response = await this.client.batchEmbedContents({
+                        requests: batch.map((document) => this._convertToContent(document))
+                    });
+                } catch (error) {
+                    const message = error.message || "";
+                    const isRateLimit =
+                        message.includes("429") ||
+                        message.includes("RESOURCE_EXHAUSTED");
+
+                    if (!isRateLimit || retries >= 3) {
+                        throw error;
+                    }
+
+                    retries += 1;
+                    const retryDelay = getRetryDelay(error);
+                    console.warn(`Google embeddings rate limited; retrying in ${Math.ceil(retryDelay / 1000)} seconds (attempt ${retries}/3).`);
+                    await sleep(retryDelay);
+                }
+            }
 
             if (!Array.isArray(response.embeddings) || response.embeddings.length !== batch.length) {
                 throw new Error("Google embeddings returned an unexpected number of vectors");

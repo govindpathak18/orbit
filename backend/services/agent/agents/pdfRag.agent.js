@@ -211,6 +211,11 @@ ${state.prompt}
     };
 
   } catch (error) {
+    const errorMessage = error.message || String(error);
+    const quotaExceeded =
+      errorMessage.includes("429") ||
+      errorMessage.includes("RESOURCE_EXHAUSTED");
+
     console.error("PDF RAG failed:", {
       stage,
       qdrantEndpoint: getQdrantEndpoint(),
@@ -218,7 +223,9 @@ ${state.prompt}
     });
     return {
       ...state,
-      response: `PDF Q&A failed during ${stage.toLowerCase()}. Check the orbit-agent logs for the cause, then try again.`,
+      response: quotaExceeded
+        ? "Google's PDF embedding quota is temporarily exceeded. Please wait a minute and try again, or enable billing/increase the Gemini API quota."
+        : `PDF Q&A failed during ${stage.toLowerCase()}. Check the orbit-agent logs for the cause, then try again.`,
     };
   } finally {
     // clean up the temp uploaded file -- nothing to clean up on the reuse path
