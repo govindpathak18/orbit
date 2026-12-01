@@ -46,6 +46,15 @@ app.use("/uploads", express.static("uploads"));
 app.use(helmet());
 app.use(morgan("dev"));
 app.use(cookieParser());
+
+// Keep multipart uploads streaming through the gateway so the agent's multer
+// middleware can parse the PDF upload.
+app.use(
+  "/api/agent",
+  protect,
+  proxyWithUser(serviceUrls.agent)
+);
+
 app.use(express.json());
 
 // --------------------
@@ -83,12 +92,6 @@ app.use(
   "/api/chat",
   protect,
   proxyWithUser(serviceUrls.chat)
-);
-
-app.use(
-  "/api/agent",
-  protect,
-  proxyWithUser(serviceUrls.agent)
 );
 
 app.use(
