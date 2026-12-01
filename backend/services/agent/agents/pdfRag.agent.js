@@ -37,10 +37,13 @@ export const pdfRagAgent = async (state) => {
     };
   }
 
+  let stage = "initialization";
+
   try {
     let vectorStore;
 
     if (state.file) {
+      stage = "PDF parsing";
       // get the buffer of the file/pdf uploaded by the user
       const buffer = fs.readFileSync(state.file.path);
 
@@ -68,9 +71,17 @@ export const pdfRagAgent = async (state) => {
       });
 
       // create documents of the chunks
+      stage = "PDF chunking";
       const docs = await splitter.createDocuments([text]); // array of chunks
 
       // Replace the previous PDF only after confirming this upload has text.
+      stage = "Qdrant indexing";
+      if (!process.env.GOOGLE_API_KEY) {
+        throw new Error("GOOGLE_API_KEY is not configured for PDF embeddings");
+      }
+      if (!process.env.QDRANT_URL) {
+        throw new Error("QDRANT_URL is not configured");
+      }
       await deleteCollectionIfExists(collectionName);
 
       // ** store the documents in a vector store (Qdrant) for similarity search
@@ -85,6 +96,7 @@ export const pdfRagAgent = async (state) => {
       );
     } else {
       // no file this turn -- try to resume a previously uploaded PDF for this conversation
+      stage = "Loading saved PDF index";
       const pointerRaw = await redis.get(pointerKey);
 
       if (!pointerRaw) {
@@ -116,6 +128,7 @@ export const pdfRagAgent = async (state) => {
     }
 
     // perform similarity search on the vector store to find relevant documents based on the user's prompt
+    stage = "Searching the PDF index";
     const relevantDocs = await vectorStore.similaritySearch(
       state.prompt,
       5 // retrieve top 5 relevant documents
@@ -160,6 +173,10 @@ ${state.prompt}
     ];
 
     // invoke the llm with the context and the user's prompt to generate a response
+    stage = "Generating the answer";
+    if (!process.env.GROQ_API_KEY) {
+      throw new Error("GROQ_API_KEY is not configured for PDF answers");
+    }
     const response = await llm.invoke(messages);
 
     return {
@@ -168,10 +185,13 @@ ${state.prompt}
     };
 
   } catch (error) {
-    console.error("PDF RAG error:", error.message || error);
+    console.error("PDF RAG failed:", {
+      stage,
+      error: error.message || String(error),
+    });
     return {
       ...state,
-      response: "Something went wrong while processing your PDF. Please try again.",
+      response: `PDF Q&A failed during ${stage.toLowerCase()}. Check the orbit-agent logs for the cause, then try again.`,
     };
   } finally {
     // clean up the temp uploaded file -- nothing to clean up on the reuse path
